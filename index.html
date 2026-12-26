@@ -1,0 +1,364 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR MENU PRO</title>
+
+<style>
+* { box-sizing: border-box; }
+
+:root {
+    --main: #8b6844;
+    --dark: #25251f;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f2ed;
+}
+
+header {
+    background: var(--dark);
+    color: white;
+    text-align: center;
+    padding: 30px;
+}
+
+header img {
+    width: 75px;
+    height: 75px;
+    object-fit: contain;
+    border-radius: 50%;
+}
+
+.panel {
+    max-width: 600px;
+    background: white;
+    margin: 25px auto;
+    padding: 20px;
+    border-radius: 12px;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    margin: 7px 0;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+}
+
+button {
+    cursor: pointer;
+}
+
+.panel button {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 8px;
+    background: var(--main);
+    color: white;
+    font-weight: bold;
+    margin-top: 8px;
+}
+
+.categories {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 20px;
+}
+
+.categories button {
+    background: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 20px;
+}
+
+.categories button.active {
+    background: var(--main);
+    color: white;
+}
+
+.menu {
+    max-width: 1000px;
+    margin: auto;
+    padding: 15px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+}
+
+.product {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.product img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+}
+
+.details { padding: 15px; }
+
+.price {
+    color: var(--main);
+    font-weight: bold;
+}
+
+.delete {
+    background: #b63838;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-top: 12px;
+}
+
+@media(max-width: 600px) {
+    .menu { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <img id="logo" alt="İşletme logosu" hidden>
+    <h1 id="restaurantName">MY CAFE</h1>
+    <p id="subtitle">Dijital Menümüze Hoş Geldiniz</p>
+</header>
+
+<section class="panel">
+    <h2>İşletme Ayarları</h2>
+
+    <input id="newName" placeholder="İşletme adı">
+    <input id="newSubtitle" placeholder="Menü açıklaması">
+    <input id="newLogo" placeholder="Logo fotoğraf bağlantısı (isteğe bağlı)">
+
+    <label>Menü rengi</label>
+    <input id="newColor" type="color" value="#8b6844">
+
+    <button onclick="saveSettings()">Tasarımı Kaydet</button>
+    <p id="settingsMessage"></p>
+</section>
+
+<section class="panel">
+    <h2>Yeni Ürün Ekle</h2>
+
+    <input id="name" placeholder="Ürün adı">
+    <input id="description" placeholder="Ürün açıklaması">
+    <input id="price" type="number" placeholder="Fiyat (TL)">
+
+    <select id="category">
+        <option value="kahve">Kahveler</option>
+        <option value="yemek">Yemekler</option>
+        <option value="tatli">Tatlılar</option>
+    </select>
+
+    <input id="image" placeholder="Fotoğraf bağlantısı">
+
+    <button onclick="addProduct()">Ürünü Menüye Ekle</button>
+    <p id="message"></p>
+</section>
+
+<div class="categories">
+    <button class="active" onclick="showMenu('all',this)">Tümü</button>
+    <button onclick="showMenu('kahve',this)">Kahveler</button>
+    <button onclick="showMenu('yemek',this)">Yemekler</button>
+    <button onclick="showMenu('tatli',this)">Tatlılar</button>
+</div>
+
+<main class="menu" id="menu"></main>
+
+<script>
+
+const defaultProducts = [
+    {
+        name: "Latte",
+        description: "Sütlü espresso kahve",
+        price: 120,
+        category: "kahve",
+        image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=600"
+    },
+    {
+        name: "Hamburger",
+        description: "Özel soslu hamburger",
+        price: 250,
+        category: "yemek",
+        image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600"
+    }
+];
+
+let products = JSON.parse(
+    localStorage.getItem("myProducts") || "null"
+) || defaultProducts;
+
+let settings = JSON.parse(
+    localStorage.getItem("mySettings") || "null"
+) || {
+    name: "MY CAFE",
+    subtitle: "Dijital Menümüze Hoş Geldiniz",
+    logo: "",
+    color: "#8b6844"
+};
+
+let currentCategory = "all";
+
+function saveProducts() {
+    localStorage.setItem("myProducts", JSON.stringify(products));
+}
+
+function renderProducts() {
+    const menu = document.getElementById("menu");
+    menu.innerHTML = "";
+
+    products.forEach((item, index) => {
+        const product = document.createElement("div");
+        product.className = "product";
+        product.dataset.category = item.category;
+
+        const img = document.createElement("img");
+        img.src = item.image || "";
+        img.alt = item.name;
+
+        const details = document.createElement("div");
+        details.className = "details";
+
+        const title = document.createElement("h3");
+        title.textContent = item.name;
+
+        const desc = document.createElement("p");
+        desc.textContent = item.description;
+
+        const price = document.createElement("span");
+        price.className = "price";
+        price.textContent = item.price + " TL";
+
+        const remove = document.createElement("button");
+        remove.className = "delete";
+        remove.textContent = "Ürünü Sil";
+        remove.onclick = () => deleteProduct(index);
+
+        details.append(title, desc, price, remove);
+        product.append(img, details);
+        menu.appendChild(product);
+    });
+
+    showCurrentCategory();
+}
+
+function addProduct() {
+    const name = document.getElementById("name").value.trim();
+    const description = document.getElementById("description").value.trim();
+    const price = Number(document.getElementById("price").value);
+    const category = document.getElementById("category").value;
+    const image = document.getElementById("image").value.trim();
+
+    if (!name || !description || !price || price <= 0) {
+        document.getElementById("message").textContent =
+            "Lütfen ürün bilgilerini doğru gir!";
+        return;
+    }
+
+    products.push({
+        name,
+        description,
+        price,
+        category,
+        image: image.startsWith("https://") ? image : ""
+    });
+
+    saveProducts();
+    renderProducts();
+
+    document.getElementById("name").value = "";
+    document.getElementById("description").value = "";
+    document.getElementById("price").value = "";
+    document.getElementById("image").value = "";
+
+    document.getElementById("message").textContent =
+        "Ürün kaydedildi!";
+}
+
+function deleteProduct(index) {
+    products.splice(index, 1);
+    saveProducts();
+    renderProducts();
+}
+
+function saveSettings() {
+    const name = document.getElementById("newName").value.trim();
+    const subtitle = document.getElementById("newSubtitle").value.trim();
+    const logo = document.getElementById("newLogo").value.trim();
+    const color = document.getElementById("newColor").value;
+
+    if (!name) {
+        document.getElementById("settingsMessage").textContent =
+            "İşletme adı boş olamaz!";
+        return;
+    }
+
+    settings = {
+        name,
+        subtitle,
+        logo: logo.startsWith("https://") ? logo : "",
+        color
+    };
+
+    localStorage.setItem("mySettings", JSON.stringify(settings));
+    applySettings();
+
+    document.getElementById("settingsMessage").textContent =
+        "İşletme tasarımı kaydedildi!";
+}
+
+function applySettings() {
+    document.getElementById("restaurantName").textContent = settings.name;
+    document.getElementById("subtitle").textContent = settings.subtitle;
+
+    document.documentElement.style.setProperty(
+        "--main", settings.color
+    );
+
+    const logo = document.getElementById("logo");
+    logo.hidden = !settings.logo;
+
+    if (settings.logo) {
+        logo.src = settings.logo;
+    }
+}
+
+function showMenu(category, button) {
+    currentCategory = category;
+
+    document.querySelectorAll(".categories button")
+        .forEach(btn => btn.classList.remove("active"));
+
+    button.classList.add("active");
+    showCurrentCategory();
+}
+
+function showCurrentCategory() {
+    document.querySelectorAll(".product").forEach(product => {
+        product.style.display =
+            currentCategory === "all" ||
+            product.dataset.category === currentCategory
+            ? "block" : "none";
+    });
+}
+
+applySettings();
+renderProducts();
+
+</script>
+
+</body>
+</html>
